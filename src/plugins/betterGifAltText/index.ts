@@ -52,13 +52,16 @@ export default definePlugin({
 
         let url: string = props.original || props.src;
         try {
+            url = new URL(url).pathname;
+        } catch { }
+        try {
             url = decodeURI(url);
         } catch { }
 
         let name = url
             .slice(url.lastIndexOf("/") + 1)
             .replace(/\d/g, "") // strip numbers
-            .replace(/.gif$/, "") // strip extension
+            .replace(/\.gif$/i, "") // strip extension
             .split(/[,\-_ ]+/g)
             .slice(0, 20)
             .join(" ");
