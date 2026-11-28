@@ -78,7 +78,9 @@ export default definePlugin({
 
     settings,
 
-    renderUsernameWithId({ id, username }: { id: string; username: string; }) {
+    renderUsernameWithId({ id, username }: { id: string; username: string | null; }) {
+        if (username == null) return `<@${id}>`;
+
         try {
             const user = UserStore.getUser(id);
             return this.renderUsername({ user, username });
