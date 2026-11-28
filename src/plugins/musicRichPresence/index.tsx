@@ -315,15 +315,16 @@ export default definePlugin({
 
     stop() {
         clearInterval(this.updateInterval);
+        setActivity(null);
     },
 
     async updatePresence() {
         const { username } = settings.store;
 
-        if (!username) return;
-        if (hasInvalidCustomInstance()) return;
+        if (!username || hasInvalidCustomInstance()) return setActivity(null);
 
-        setActivity(await this.getActivity());
+        const activity = await this.getActivity();
+        if (this.started) setActivity(activity);
     },
 
     getLargeImage(track: TrackData): string | undefined {
