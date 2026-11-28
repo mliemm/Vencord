@@ -203,7 +203,8 @@ export default definePlugin({
         CALL_UPDATE({ call }: { call: Call; }) {
             if (call?.ringing?.includes(UserStore.getCurrentUser().id) && settings.store.callNotifications) {
                 const channel = ChannelStore.getChannel(call.channel_id);
-                sendOtherNotif("Incoming call", `${channel.name} is calling you...`);
+                const name = channel.name || channel.rawRecipients.map(r => r.username).join(", ");
+                sendOtherNotif("Incoming call", `${name} is calling you...`);
             }
         },
         MESSAGE_CREATE({ message, optimistic }: { message: Message; optimistic: boolean; }) {
@@ -227,7 +228,7 @@ export default definePlugin({
                     titleString = message.author.username.trim();
                     break;
                 case ChannelTypes.GROUP_DM:
-                    const channelName = channel.name.trim() ?? channel.rawRecipients.map(e => e.username).join(", ");
+                    const channelName = channel.name.trim() || channel.rawRecipients.map(e => e.username).join(", ");
                     titleString = `${message.author.username} (${channelName})`;
                     break;
             }
@@ -294,7 +295,7 @@ export default definePlugin({
                 for (const cMatch of channelMatches) {
                     let channelId = cMatch.split("<#")[1];
                     channelId = channelId.substring(0, channelId.length - 1);
-                    finalMsg = finalMsg.replace(new RegExp(`${cMatch}`, "g"), `<b><color=#${channelPingColor}>#${ChannelStore.getChannel(channelId).name}</color></b>`);
+                    finalMsg = finalMsg.replace(new RegExp(`${cMatch}`, "g"), `<b><color=#${channelPingColor}>#${ChannelStore.getChannel(channelId)?.name ?? "unknown-channel"}</color></b>`);
                 }
             }
 
@@ -320,9 +321,9 @@ export default definePlugin({
 });
 
 function shouldIgnoreForChannelType(channel: Channel) {
-    if (channel.type === ChannelTypes.DM && settings.store.dmNotifications) return false;
-    if (channel.type === ChannelTypes.GROUP_DM && settings.store.groupDmNotifications) return false;
-    else return !settings.store.serverNotifications;
+    if (channel.type === ChannelTypes.DM) return !settings.store.dmNotifications;
+    if (channel.type === ChannelTypes.GROUP_DM) return !settings.store.groupDmNotifications;
+    return !settings.store.serverNotifications;
 }
 
 function sendMsgNotif(titleString: string, content: string, message: Message) {
