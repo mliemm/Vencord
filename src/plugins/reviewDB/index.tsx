@@ -129,9 +129,9 @@ export default definePlugin({
                 updateAuth({ user });
 
                 if (notifyReviews) {
-                    if (lastReviewId && lastReviewId < user.lastReviewID) {
+                    if (lastReviewId == null || lastReviewId < user.lastReviewID) {
                         s.lastReviewId = user.lastReviewID;
-                        if (user.lastReviewID !== 0)
+                        if (lastReviewId != null)
                             showToast({ text: "You have new reviews on your profile!" });
                     }
                 }

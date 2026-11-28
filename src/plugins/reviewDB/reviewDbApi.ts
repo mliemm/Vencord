@@ -220,7 +220,7 @@ async function patchBlock(action: "block" | "unblock", userId: string) {
         })
     });
 
-    if (!data) return;
+    if (!data) return false;
 
     showToast({ text: `Successfully ${action}ed user`, variant: "success" });
 
@@ -230,6 +230,8 @@ async function patchBlock(action: "block" | "unblock", userId: string) {
             : Auth.user.blockedUsers.filter(id => id !== userId);
         updateAuth({ user: { ...Auth.user, blockedUsers: newBlockedUsers } });
     }
+
+    return true;
 }
 
 export const blockUser = (userId: string) => patchBlock("block", userId);
