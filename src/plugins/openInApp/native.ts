@@ -15,7 +15,7 @@ function getRedirect(url: string) {
         const req = request(new URL(url), { method: "HEAD" }, res => {
             resolve(
                 res.headers.location
-                    ? getRedirect(res.headers.location)
+                    ? getRedirect(new URL(res.headers.location, url).href)
                     : url
             );
         });

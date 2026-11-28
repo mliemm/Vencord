@@ -129,9 +129,9 @@ export default definePlugin({
         for (const [key, rule] of Object.entries(UrlReplacementRules)) {
             if (!pluginSettings.store[key]) continue;
 
-            if (rule.shortlinkMatch?.test(url)) {
+            if (Native && rule.shortlinkMatch?.test(url)) {
                 event?.preventDefault();
-                url = await Native.resolveRedirect(url);
+                url = await Native.resolveRedirect(url).catch(() => url);
             }
 
             if (rule.match.test(url)) {
