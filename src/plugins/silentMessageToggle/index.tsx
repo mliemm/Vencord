@@ -68,7 +68,7 @@ const SilentMessageIcon: IconComponent = ({ height = 20, width = 20, className, 
     );
 };
 
-const SilentMessageToggle: ChatBarButtonFactory = ({ isMainChat }) => {
+const SilentMessageToggle: ChatBarButtonFactory = ({ isMainChat, channel }) => {
     const [enabled, setEnabled] = useState(lastState);
 
     function setEnabledValue(value: boolean) {
@@ -77,16 +77,17 @@ const SilentMessageToggle: ChatBarButtonFactory = ({ isMainChat }) => {
     }
 
     useEffect(() => {
-        const listener: MessageSendListener = (_, message) => {
-            if (enabled) {
-                if (settings.store.autoDisable) setEnabledValue(false);
-                if (!message.content.startsWith("@silent ")) message.content = "@silent " + message.content;
-            }
+        if (!isMainChat) return;
+
+        const listener: MessageSendListener = (channelId, message) => {
+            if (!enabled || channelId !== channel.id) return;
+            if (settings.store.autoDisable) setEnabledValue(false);
+            if (!message.content.startsWith("@silent ")) message.content = "@silent " + message.content;
         };
 
         addMessagePreSendListener(listener);
         return () => void removeMessagePreSendListener(listener);
-    }, [enabled]);
+    }, [enabled, isMainChat, channel.id]);
 
     if (!isMainChat) return null;
 
