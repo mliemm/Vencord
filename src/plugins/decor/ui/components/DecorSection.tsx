@@ -11,7 +11,7 @@ import { useCurrentUserDecorationsStore } from "@plugins/decor/lib/stores/Curren
 import { cl } from "@plugins/decor/ui";
 import { openChangeDecorationModal } from "@plugins/decor/ui/modals/ChangeDecorationModal";
 import { findComponentByCodeLazy } from "@webpack";
-import { useEffect } from "@webpack/common";
+import { showToast, useEffect } from "@webpack/common";
 
 const CustomizationSection = findComponentByCodeLazy(".DESCRIPTION", "hasBackground:");
 
@@ -48,7 +48,7 @@ export default function DecorSection({ hideTitle = false, hideDivider = false, n
                 Change Decoration
             </Button>
             {selectedDecoration && authorization.isAuthorized() && <Button
-                onClick={() => selectDecoration(null)}
+                onClick={() => selectDecoration(null).catch(e => showToast({ text: `Failed to remove decoration: ${e.message}`, variant: "critical" }))}
                 variant="secondary"
                 size={"small"}
             >

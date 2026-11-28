@@ -24,7 +24,7 @@ import { confirmAction, copyWithToast, openInviteModal } from "@utils/discord";
 import { Margins } from "@utils/margins";
 import { Queue } from "@utils/Queue";
 import { RenderModalProps, User } from "@vencord/discord-types";
-import { closeAllModals, FluxDispatcher, GuildStore, Modal, NavigationRouter, openModal, Parser, Tooltip, useEffect, UserStore, UserSummaryItem, UserUtils, useState } from "@webpack/common";
+import { closeAllModals, FluxDispatcher, GuildStore, Modal, NavigationRouter, openModal, Parser, showToast, Tooltip, useEffect, UserStore, UserSummaryItem, UserUtils, useState } from "@webpack/common";
 
 import { openCreateDecorationModal } from "./CreateDecorationModal";
 import { openGuidelinesModal } from "./GuidelinesModal";
@@ -150,7 +150,7 @@ function ChangeDecorationModal(props: RenderModalProps) {
                 text: "Apply",
                 variant: "primary",
                 onClick: () => {
-                    selectDecoration(tryingDecoration!).then(props.onClose);
+                    selectDecoration(tryingDecoration!).then(props.onClose, e => showToast({ text: `Failed to apply decoration: ${e.message}`, variant: "critical" }));
                 },
                 disabled: !isTryingDecoration
             }

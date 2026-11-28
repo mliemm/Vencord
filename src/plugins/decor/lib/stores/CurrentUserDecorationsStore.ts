@@ -48,8 +48,8 @@ export const useCurrentUserDecorationsStore = proxyLazy(() => zustandCreate((set
     },
     async select(decoration: Decoration | null) {
         if (get().selectedDecoration === decoration) return;
+        await setUserDecoration(decoration);
         set({ selectedDecoration: decoration });
-        setUserDecoration(decoration);
         useUsersDecorationsStore.getState().set(UserStore.getCurrentUser().id, decoration ? decorationToAsset(decoration) : null);
     },
     clear: () => set({ decorations: [], selectedDecoration: null })
