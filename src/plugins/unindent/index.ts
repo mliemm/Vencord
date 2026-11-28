@@ -52,7 +52,7 @@ export default definePlugin({
             if (lines.length < 2) return m; // Do not affect inline codeblocks
             let suffix = "";
             if (lines[lines.length - 1] === "```") suffix = lines.pop()!;
-            return `${lines[0]}\n${this.unindent(lines.slice(1).join("\n"))}\n${suffix}`;
+            return `${lines[0]}\n${this.unindent(lines.slice(1).join("\n"))}${suffix && "\n" + suffix}`;
         });
     },
 
