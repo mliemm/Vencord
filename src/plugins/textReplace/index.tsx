@@ -102,17 +102,16 @@ const settings = definePluginSettings({
 });
 
 function stringToRegex(str: string) {
-    const match = str.match(/^(\/)?(.+?)(?:\/([gimsuyv]*))?$/); // Regex to match regex
+    const match = str.match(/^\/(.+)\/([gimsuyv]*)$/); // Regex to match regex
     return match
         ? new RegExp(
-            match[2], // Pattern
-            match[3]
-                ?.split("") // Remove duplicate flags
+            match[1], // Pattern
+            match[2]
+                .split("") // Remove duplicate flags
                 .filter((char, pos, flagArr) => flagArr.indexOf(char) === pos)
                 .join("")
-            ?? "g"
         )
-        : new RegExp(str); // Not a regex, return string
+        : new RegExp(str, "g"); // Not a regex, return string
 }
 
 function renderFindError(find: string) {
