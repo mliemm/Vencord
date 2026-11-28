@@ -46,7 +46,7 @@ const badges: Record<string, ProfileBadge> = {
 };
 
 const fetching = new Set<string>();
-const queue = new Queue(5);
+const queue = new Queue();
 
 interface MentionProps {
     data: {
@@ -155,7 +155,7 @@ function MentionWrapper({ data, UserMention, RoleMention, parse, props }: Mentio
                                 })
                                 .catch(e => {
                                     if (e?.status === 429) {
-                                        queue.unshift(() => sleep(e?.body?.retry_after ?? 1000).then(fetch));
+                                        queue.unshift(() => sleep((e?.body?.retry_after ?? 1) * 1000).then(fetch));
                                         fetching.delete(id);
                                     }
                                 })
