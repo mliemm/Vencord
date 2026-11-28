@@ -29,7 +29,7 @@ import { Constants, React, RestAPI, SettingsRouter, Tooltip, useState } from "@w
 
 import { NewButton, RenameButton } from "./components/RenameButton";
 import { Session, SessionInfo } from "./types";
-import { cl, fetchNamesFromDataStore, getDefaultName, GetOsColor, GetPlatformIcon, savedSessionsCache, saveSessionsToDataStore } from "./utils";
+import { cl, fetchNamesFromDataStore, getDefaultName, GetOsColor, GetPlatformIcon, isCacheForCurrentUser, savedSessionsCache, saveSessionsToDataStore } from "./utils";
 
 const AuthSessionsStore = findStoreLazy("AuthSessionsStore");
 const TimestampClasses = findCssClassesLazy("timestamp", "blockquoteContainer");
@@ -151,7 +151,7 @@ export default definePlugin({
         );
     }, { noop: true }),
 
-    async checkNewSessions() {
+    async checkNewSessions(silent = false) {
         const data = await RestAPI.get({
             url: Constants.Endpoints.AUTH_SESSIONS
         });
@@ -159,7 +159,9 @@ export default definePlugin({
         for (const session of data.body.user_sessions) {
             if (savedSessionsCache.has(session.id_hash)) continue;
 
-            savedSessionsCache.set(session.id_hash, { name: "", isNew: true });
+            savedSessionsCache.set(session.id_hash, { name: "", isNew: !silent });
+            if (silent) continue;
+
             showNotification({
                 title: "BetterSessions",
                 body: `New session:\n${session.client_info.os} · ${session.client_info.platform} · ${session.client_info.location}`,
@@ -172,6 +174,11 @@ export default definePlugin({
     },
 
     flux: {
+        async CONNECTION_OPEN(this: { checkNewSessions(silent: boolean): Promise<void>; }) {
+            if (isCacheForCurrentUser()) return;
+            if (!await fetchNamesFromDataStore()) this.checkNewSessions(true);
+        },
+
         USER_SETTINGS_ACCOUNT_RESET_AND_CLOSE_FORM() {
             const lastFetchedHashes: string[] = AuthSessionsStore.getSessions().map((session: SessionInfo["session"]) => session.id_hash);
 
@@ -198,9 +205,10 @@ export default definePlugin({
     },
 
     async start() {
-        await fetchNamesFromDataStore();
+        const hasSavedSessions = await fetchNamesFromDataStore();
 
-        this.checkNewSessions();
+        // On first run, record existing sessions without notifying about each one
+        this.checkNewSessions(!hasSavedSessions);
         if (settings.store.backgroundCheck) {
             this.checkInterval = setInterval(this.checkNewSessions, settings.store.checkInterval * 60 * 1000);
         }

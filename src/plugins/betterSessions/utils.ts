@@ -27,6 +27,9 @@ const getDataKey = () => `BetterSessions_savedSessions_${UserStore.getCurrentUse
 
 export const cl = classNameFactory("vc-betterSessions-");
 export const savedSessionsCache: Map<string, { name: string, isNew: boolean; }> = new Map();
+let loadedForUserId: string | undefined;
+
+export const isCacheForCurrentUser = () => loadedForUserId === UserStore.getCurrentUser().id;
 
 export function getDefaultName(clientInfo: SessionInfo["session"]["client_info"]) {
     return `${clientInfo.os} · ${clientInfo.platform}`;
@@ -37,10 +40,13 @@ export function saveSessionsToDataStore() {
 }
 
 export async function fetchNamesFromDataStore() {
-    const savedSessions = await DataStore.get<Map<string, { name: string, isNew: boolean; }>>(getDataKey()) || new Map();
-    savedSessions.forEach((data, idHash) => {
+    loadedForUserId = UserStore.getCurrentUser().id;
+    const savedSessions = await DataStore.get<Map<string, { name: string, isNew: boolean; }>>(getDataKey());
+    savedSessionsCache.clear();
+    savedSessions?.forEach((data, idHash) => {
         savedSessionsCache.set(idHash, data);
     });
+    return savedSessions != null;
 }
 
 export function GetOsColor(os: string) {
