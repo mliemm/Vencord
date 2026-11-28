@@ -180,7 +180,7 @@ export default definePlugin({
 
         return (
             <div className="vc-tenorGifSearch-wrapper">
-                <Component placeholder={placeholder} aria-label={ariaLabel} ref={ref} {...props} />
+                <Component {...props} placeholder={placeholder} aria-label={ariaLabel} ref={ref} />
                 <Select
                     placeholder="Provider"
                     options={settings.def.provider.options}
