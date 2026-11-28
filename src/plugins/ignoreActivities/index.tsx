@@ -177,10 +177,9 @@ const registeredGameOverflowContextMenuPatch: NavContextMenuPatchCallback = (chi
         if (isGettingIgnored) settings.store.ignoredActivities.push(activity);
         else settings.store.ignoredActivities.splice(ignoredActivityIndex, 1);
 
-        const game = RunningGameStore.getRunningGames().find(game => game.id === rawGame.id || game.exePath === rawGame.exePath)!;
-        const isDetectionEnabled = RunningGameStore.isDetectionEnabled(game);
+        const game = RunningGameStore.getRunningGames().find(game => (rawGame.id != null && game.id === rawGame.id) || game.exePath === rawGame.exePath);
 
-        if (!isGettingIgnored && !isDetectionEnabled) {
+        if (game && !isGettingIgnored && !RunningGameStore.isDetectionEnabled(game)) {
             FluxDispatcher.dispatch({
                 type: "RUNNING_GAME_TOGGLE_DETECTION",
                 game
