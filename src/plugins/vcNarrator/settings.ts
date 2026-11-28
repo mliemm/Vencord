@@ -13,7 +13,7 @@ import { VoiceSettingSection } from "./VoiceSetting";
 export const getDefaultVoice = () => window.speechSynthesis?.getVoices().find(v => v.default);
 
 export function getCurrentVoice(voices = window.speechSynthesis?.getVoices()) {
-    if (!voices) return undefined;
+    if (!voices?.length) return undefined;
 
     if (settings.store.voice) {
         const voice = voices.find(v => v.voiceURI === settings.store.voice);
