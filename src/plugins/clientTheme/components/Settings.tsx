@@ -42,7 +42,7 @@ function setDiscordTheme(theme: string) {
 export function ThemeSettingsComponent() {
     const currentTheme = useStateFromStores([ThemeStore], () => ThemeStore.theme);
     const isLightTheme = currentTheme === "light";
-    const oppositeTheme = isLightTheme ? "Dark" : "Light";
+    const oppositeTheme = isLightTheme ? "dark" : "light";
 
     const nitroThemeEnabled = useStateFromStores([NitroThemeStore], () => NitroThemeStore.gradientPreset != null);
 
@@ -87,7 +87,7 @@ export function ThemeSettingsComponent() {
                     {nitroThemeEnabled && <Paragraph>{">"} Nitro themes aren't supported</Paragraph>}
 
                     <div className={cl("buttons-container")}>
-                        {(contrastWarning && fixableContrast) && <Button onClick={() => setDiscordTheme(oppositeTheme)} variant="dangerPrimary">Switch to {oppositeTheme} mode</Button>}
+                        {(contrastWarning && fixableContrast) && <Button onClick={() => setDiscordTheme(oppositeTheme)} variant="dangerPrimary">Switch to {isLightTheme ? "Dark" : "Light"} mode</Button>}
                         {(nitroThemeEnabled) && <Button onClick={() => setDiscordTheme(currentTheme)} variant="dangerPrimary">Disable Nitro Theme</Button>}
                     </div>
                 </ErrorCard>
