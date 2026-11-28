@@ -18,7 +18,6 @@
 
 import { ApplicationCommandInputType, ApplicationCommandOptionType, findOption, sendBotMessage } from "@api/Commands";
 import { Devs } from "@utils/constants";
-import { makeLazy } from "@utils/lazy";
 import definePlugin from "@utils/types";
 import { CommandArgument, CommandContext } from "@vencord/discord-types";
 import { DraftType, UploadAttachmentStore, UploadHandler, UploadManager, UserUtils } from "@webpack/common";
@@ -28,12 +27,18 @@ const DEFAULT_DELAY = 20;
 const DEFAULT_RESOLUTION = 128;
 const FRAMES = 10;
 
-const getFrames = makeLazy(() => Promise.all(
-    Array.from(
-        { length: FRAMES },
-        (_, i) => loadImage(`https://raw.githubusercontent.com/VenPlugs/petpet/main/frames/pet${i}.gif`)
-    ))
-);
+let framesPromise: Promise<HTMLImageElement[]> | undefined;
+function getFrames() {
+    return framesPromise ??= Promise.all(
+        Array.from(
+            { length: FRAMES },
+            (_, i) => loadImage(`https://raw.githubusercontent.com/VenPlugs/petpet/main/frames/pet${i}.gif`)
+        )
+    ).catch(e => {
+        framesPromise = undefined;
+        throw e;
+    });
+}
 
 function loadImage(source: File | string) {
     const isFile = source instanceof File;
