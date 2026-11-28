@@ -27,7 +27,6 @@ import { Link } from "@components/Link";
 import { OrderedList } from "@components/List";
 import { Paragraph } from "@components/Paragraph";
 import { Devs } from "@utils/constants";
-import { isTruthy } from "@utils/guards";
 import { Logger } from "@utils/Logger";
 import { useAwaiter } from "@utils/react";
 import definePlugin, { OptionType } from "@utils/types";
@@ -221,18 +220,10 @@ async function createActivity(profile: RpcProfile): Promise<Activity | undefined
         activity.state_url = stateURL;
     }
 
-    if (buttonOneText) {
-        activity.buttons = [
-            buttonOneText,
-            buttonTwoText
-        ].filter(isTruthy);
-
-        activity.metadata = {
-            button_urls: [
-                buttonOneURL,
-                buttonTwoURL
-            ].filter(isTruthy)
-        };
+    const buttons = [[buttonOneText, buttonOneURL], [buttonTwoText, buttonTwoURL]].filter(([text, url]) => text && url) as [string, string][];
+    if (buttons.length) {
+        activity.buttons = buttons.map(([text]) => text);
+        activity.metadata = { button_urls: buttons.map(([, url]) => url) };
     }
 
     if (imageBig) {
