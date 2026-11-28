@@ -136,16 +136,14 @@ export default definePlugin({
             // keybinds
             this.ctrl.abort();
             this.ctrl = new AbortController();
-            window.addEventListener("message", ({ data }) => {
-                if (data?.type === "vencord:keybinds" && _keybinds) {
-                    const { meta } = data;
-                    if (meta in _keybinds) _keybinds[meta].onTrigger();
-                }
+            window.addEventListener("message", ({ data, source }) => {
+                if (source !== window || data?.type !== "vencord:keybinds" || !_keybinds) return;
+                if (Object.hasOwn(_keybinds, data.meta)) _keybinds[data.meta].onTrigger();
             }, this.ctrl);
         }
     },
     stop() {
-        navigator.setAppBadge(0);
+        navigator.clearAppBadge?.().catch(() => { });
         this.ctrl.abort();
 
         if (linkEl) {
