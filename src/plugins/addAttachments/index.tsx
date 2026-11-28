@@ -7,6 +7,7 @@
 import { ChatBarButton } from "@api/ChatButtons";
 import { ClockIcon, UploadIcon } from "@components/Icons";
 import { Devs } from "@utils/constants";
+import { Logger } from "@utils/Logger";
 import { pluralise } from "@utils/misc";
 import definePlugin from "@utils/types";
 import { Message } from "@vencord/discord-types";
@@ -15,6 +16,7 @@ import { findByPropsLazy } from "@webpack";
 import { AuthenticationStore, ChannelStore, EditMessageStore, MessageStore, PermissionsBits, PermissionStore, RestAPI, SelectedChannelStore, showToast } from "@webpack/common";
 
 const { uniqueId } = findByPropsLazy("uniqueId");
+const logger = new Logger("AddAttachments");
 
 function chooseAttachments(channelId: string, messageId: string, existingAttachmentCount: number) {
     const input = document.createElement("input");
@@ -49,45 +51,52 @@ async function addAttachments(channelId: string, messageId: string, existingAtta
 
     showToast({ text: "Uploading, this can take a while...", icon: ClockIcon, iconColor: "var(--text-default)" });
 
-    const { body: { attachments } } = await RestAPI.post({
-        url: `/channels/${channelId}/attachments`,
-        body: {
-            files: Array.from(files, file => ({
-                filename: file.name,
-                file_size: file.size,
-                id: uniqueId(),
-                is_clip: false
-            }))
-        }
-    }) as { body: { attachments: { id: string, upload_url: string, upload_filename: string; }[]; }; };
+    try {
+        const { body: { attachments } } = await RestAPI.post({
+            url: `/channels/${channelId}/attachments`,
+            body: {
+                files: Array.from(files, file => ({
+                    filename: file.name,
+                    file_size: file.size,
+                    id: uniqueId(),
+                    is_clip: false
+                }))
+            }
+        }) as { body: { attachments: { id: string, upload_url: string, upload_filename: string; }[]; }; };
 
-    const newAttachments = await Promise.all(
-        attachments.map((file, i) =>
-            fetch(file.upload_url, {
-                method: "PUT",
-                body: files[i]
-            }).then(() => ({
-                id: file.id,
-                uploaded_filename: file.upload_filename,
-                filename: files[i].name
-            }))
-        )
-    );
+        const newAttachments = await Promise.all(
+            attachments.map((file, i) =>
+                fetch(file.upload_url, {
+                    method: "PUT",
+                    body: files[i]
+                }).then(res => {
+                    if (!res.ok) throw new Error(`Upload of ${files[i].name} failed with status ${res.status}`);
+                    return {
+                        id: file.id,
+                        uploaded_filename: file.upload_filename,
+                        filename: files[i].name
+                    };
+                })
+            )
+        );
 
+        const msg = MessageStore.getMessage(channelId, messageId);
 
-    const msg = MessageStore.getMessage(channelId, messageId);
+        await RestAPI.patch({
+            url: `/channels/${channelId}/messages/${messageId}`,
+            body: {
+                attachments: [
+                    ...msg.attachments,
+                    ...newAttachments
+                ]
+            }
+        });
 
-    await RestAPI.patch({
-        url: `/channels/${channelId}/messages/${messageId}`,
-        body: {
-            attachments: [
-                ...msg.attachments,
-                ...newAttachments
-            ]
-        }
-    });
-
-    showToast({ text: `${files.length === 1 ? "Attachment" : "Attachments"} added successfully!`, variant: "success" });
+        showToast({ text: `${files.length === 1 ? "Attachment" : "Attachments"} added successfully!`, variant: "success" });
+    } catch (e) {
+        logger.error("Failed to add attachments", e);
+        showToast({ text: "Failed to add attachments", variant: "critical" });
+    }
 }
 
 function canAddAttachments(msg: Message) {
@@ -103,7 +112,7 @@ function handlePaste(e: ClipboardEvent) {
     if (!e.clipboardData?.files.length) return;
 
     const msg = EditMessageStore.getEditingMessage(SelectedChannelStore.getChannelId());
-    if (!msg) return;
+    if (!msg || !(e.target instanceof Element) || !e.target.closest(`#chat-messages-${msg.channel_id}-${msg.id}`)) return;
 
     e.preventDefault();
     e.stopImmediatePropagation();
