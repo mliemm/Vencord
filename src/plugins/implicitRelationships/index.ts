@@ -138,6 +138,7 @@ export default definePlugin({
         const allGuildIds = Object.keys(GuildStore.getGuilds());
         const sentNonce = SnowflakeUtils.fromTimestamp(Date.now());
         let count = allGuildIds.length * Math.ceil(toRequest.length / 100);
+        if (count === 0) return;
 
         // OP 8 Request Guild Members allows 100 user IDs at a time
         // Note: As we are using OP 8 here, implicit relationships who we do not share a guild
