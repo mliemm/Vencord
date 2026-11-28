@@ -86,8 +86,8 @@ export default definePlugin({
 
                     FluxDispatcher.dispatch({
                         type: "MESSAGE_DELETE",
-                        channelId: channelId,
-                        message: messageId
+                        channelId,
+                        id: messageId
                     });
                 } else {
                     ReplyStore.set(reply.channel_id, reply.id, {
