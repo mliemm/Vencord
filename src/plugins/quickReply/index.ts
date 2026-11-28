@@ -106,6 +106,9 @@ function onKeydown(e: KeyboardEvent) {
     if (!isUp && e.key !== "ArrowDown") return;
     if (!isCtrl(e) || isAltOrMeta(e)) return;
 
+    const channelId = SelectedChannelStore.getChannelId();
+    if (!channelId || !ChannelStore.getChannel(channelId)) return;
+
     e.preventDefault();
 
     if (e.shiftKey)
