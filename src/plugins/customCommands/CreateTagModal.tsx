@@ -14,7 +14,7 @@ import { Paragraph } from "@components/Paragraph";
 import { RenderModalProps } from "@vencord/discord-types";
 import { Modal, openModal, TextArea, TextInput, useState } from "@webpack/common";
 
-import { parseTagArguments } from ".";
+import { isCommandNameTaken, parseTagArguments } from ".";
 import { addTag, getTag, removeTag, Tag } from "./settings";
 
 export function openCreateTagModal(initialValue: Tag = { name: "", message: "" }) {
@@ -34,12 +34,15 @@ function CreateTagDialog({ initialValue, modalProps }: { initialValue: Tag; moda
     const detectedArguments = parseTagArguments(message);
     const hasReservedEphemeral = detectedArguments.some(arg => arg.name === "ephemeral");
     const nameAlreadyExists = name !== initialValue.name && getTag(name);
+    const nameTaken = isCommandNameTaken(name);
 
     const notice = hasReservedEphemeral
         ? 'The argument name "ephemeral" is reserved and cannot be used.'
-        : nameAlreadyExists
-            ? `A tag with the name "${name}" already exists and will be overwritten.`
-            : undefined;
+        : nameTaken
+            ? `A command with the name "${name}" already exists. Choose another name.`
+            : nameAlreadyExists
+                ? `A tag with the name "${name}" already exists and will be overwritten.`
+                : undefined;
 
     return (
         <Modal
@@ -64,7 +67,7 @@ function CreateTagDialog({ initialValue, modalProps }: { initialValue: Tag; moda
                         addTag(tag);
                         modalProps.onClose();
                     },
-                    disabled: !name || !message || hasReservedEphemeral
+                    disabled: !name || !message || hasReservedEphemeral || nameTaken
                 }
             ]}
             notice={notice ? { message: notice, type: "critical" } : undefined}

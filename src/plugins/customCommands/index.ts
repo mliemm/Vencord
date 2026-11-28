@@ -18,10 +18,11 @@
 
 import "./styles.css";
 
-import { ApplicationCommandInputType, ApplicationCommandOptionType, findOption, registerCommand, sendBotMessage, unregisterCommand } from "@api/Commands";
+import { ApplicationCommandInputType, ApplicationCommandOptionType, BUILT_IN, commands, findOption, registerCommand, sendBotMessage, unregisterCommand } from "@api/Commands";
 import { migratePluginSettings } from "@api/Settings";
 import { Devs } from "@utils/constants";
 import { sendMessage } from "@utils/discord";
+import { Logger } from "@utils/Logger";
 import definePlugin from "@utils/types";
 import { FluxDispatcher, MessageActions, PendingReplyStore } from "@webpack/common";
 
@@ -30,17 +31,23 @@ import { getTag, getTags, removeTag, settings, Tag } from "./settings";
 
 const CustomCommandsMarker = Symbol("CustomCommands");
 const ArgumentRegex = /{{(.+?)}}/g;
+const logger = new Logger("CustomCommands");
+
+function parseArgument(value: string) {
+    const i = value.indexOf("=");
+    const name = (i < 0 ? value : value.slice(0, i)).trim().toLowerCase();
+    const defaultValue = i < 0 ? null : value.slice(i + 1).trim();
+    return { name, defaultValue };
+}
 
 export function parseTagArguments(message: string) {
     const args = [] as { name: string, defaultValue: string | null; }[];
 
     for (const [, value] of message.matchAll(ArgumentRegex)) {
-        const [name, defaultValue] = value.split("=").map(s => s.trim());
+        const arg = parseArgument(value);
+        if (!arg.name || args.some(a => a.name === arg.name)) continue;
 
-        if (!name) continue;
-        if (args.some(arg => arg.name === name)) continue;
-
-        args.push({ name: name.toLowerCase(), defaultValue: defaultValue ?? null });
+        args.push(arg);
     }
 
     return args;
@@ -73,8 +80,8 @@ export function registerTagCommand(tag: Tag) {
 
             const response = tag.message
                 .replace(ArgumentRegex, (fullMatch, value: string) => {
-                    const [argName, defaultValue] = value.split("=").map(s => s.trim());
-                    return findOption(args, argName, null) ?? defaultValue ?? fullMatch;
+                    const { name, defaultValue } = parseArgument(value);
+                    return findOption(args, name, null) ?? defaultValue ?? fullMatch;
                 })
                 .replaceAll("\\n", "\n");
 
@@ -84,6 +91,15 @@ export function registerTagCommand(tag: Tag) {
         },
         [CustomCommandsMarker]: true,
     }, "CustomCommands");
+}
+
+export function unregisterTagCommand(name: string) {
+    if ((commands[name] as any)?.[CustomCommandsMarker]) unregisterCommand(name);
+}
+
+export function isCommandNameTaken(name: string) {
+    const existing = commands[name] ?? BUILT_IN?.find(c => c.name === name);
+    return !!existing && !(existing as any)[CustomCommandsMarker];
 }
 
 
@@ -97,11 +113,17 @@ export default definePlugin({
     settings,
 
     start() {
-        getTags().forEach(registerTagCommand);
+        for (const tag of getTags()) {
+            try {
+                registerTagCommand(tag);
+            } catch (e) {
+                logger.error(`Failed to register tag ${tag.name}`, e);
+            }
+        }
     },
 
     stop() {
-        getTags().forEach(tag => unregisterCommand(tag.name));
+        getTags().forEach(tag => unregisterTagCommand(tag.name));
     },
 
     commands: [
