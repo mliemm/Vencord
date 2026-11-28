@@ -34,7 +34,7 @@ import { chooseFile } from "@utils/web";
 import { CloudUpload as TCloudUpload, RenderModalProps } from "@vencord/discord-types";
 import { CloudUploadPlatform } from "@vencord/discord-types/enums";
 import { findLazy } from "@webpack";
-import { Constants, FluxDispatcher, lodash, Menu, MessageActions, Modal, openModal, PendingReplyStore, PermissionsBits, PermissionStore, RestAPI, SelectedChannelStore, showToast, SnowflakeUtils, useEffect, useState } from "@webpack/common";
+import { Constants, FluxDispatcher, lodash, Menu, MessageActions, Modal, openModal, PendingReplyStore, PermissionsBits, PermissionStore, RestAPI, showToast, SnowflakeUtils, useEffect, useState } from "@webpack/common";
 import { ComponentType } from "react";
 
 import { VoiceRecorderDesktop } from "./DesktopRecorder";
@@ -70,7 +70,7 @@ const ctxMenuPatch: NavContextMenuPatchCallback = (children, props) => {
             }}
             label="Send Voice Message"
             action={() =>
-                openModal(modalProps => <VoiceMessageModal modalProps={modalProps} />, {
+                openModal(modalProps => <VoiceMessageModal modalProps={modalProps} channelId={props.channel.id} />, {
                     onCloseCallback: () => FluxDispatcher.dispatch({ type: "VENCORD_STOP_RECORDING" })
                 })
             }
@@ -113,8 +113,7 @@ const EMPTY_META: AudioMetadata = {
     duration: 1,
 };
 
-function sendAudio(blob: Blob, meta: AudioMetadata) {
-    const channelId = SelectedChannelStore.getChannelId();
+function sendAudio(blob: Blob, meta: AudioMetadata, channelId: string) {
     const reply = PendingReplyStore.getPendingReply(channelId);
     if (reply) FluxDispatcher.dispatch({ type: "DELETE_PENDING_REPLY", channelId });
 
@@ -143,7 +142,7 @@ function sendAudio(blob: Blob, meta: AudioMetadata) {
                 }],
                 message_reference: reply ? MessageActions.getSendMessageOptionsForReply(reply)?.messageReference : null,
             }
-        });
+        }).catch(() => showToast({ text: "Failed to send voice message", variant: "critical" }));
     });
     upload.on("error", () => showToast({ text: "Failed to upload voice message", variant: "critical" }));
 
@@ -161,7 +160,7 @@ function useObjectUrl() {
     return [url, setWithFree] as const;
 }
 
-function VoiceMessageModal({ modalProps }: { modalProps: RenderModalProps; }) {
+function VoiceMessageModal({ modalProps, channelId }: { modalProps: RenderModalProps; channelId: string; }) {
     const [isRecording, setRecording] = useState(false);
     const [blob, setBlob] = useState<Blob>();
     const [blobUrl, setBlobUrl] = useObjectUrl();
@@ -219,7 +218,7 @@ function VoiceMessageModal({ modalProps }: { modalProps: RenderModalProps; }) {
                 text: "Send",
                 variant: "primary",
                 onClick: () => {
-                    sendAudio(blob!, meta ?? EMPTY_META);
+                    sendAudio(blob!, meta ?? EMPTY_META, channelId);
                     modalProps.onClose();
                     showToast({ text: "Now sending voice message... Please be patient", icon: ClockIcon, iconColor: "var(--text-default)" });
                 },
