@@ -62,6 +62,8 @@ export function NewCategoryModal({ categoryId, modalProps, initialChannelId }: P
     const [color, setColor] = useState(category.color);
 
     const onSave = () => {
+        if (!name) return;
+
         category.name = name;
         category.color = color;
 
