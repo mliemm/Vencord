@@ -40,7 +40,8 @@ const settings = definePluginSettings({
         displayName: "Custom Engine URL",
         description: "The URL of your Engine",
         type: OptionType.STRING,
-        placeholder: "https://google.com/search?q="
+        placeholder: "https://google.com/search?q=",
+        isValid: (value: string) => !value || URL.canParse(value) || "Must be a full URL, for example https://kagi.com/search?q="
     },
     replacementEngine: {
         description: "Replace with a specific search engine instead of adding a menu",
@@ -60,7 +61,7 @@ function search(src: string, engine: string) {
 function makeSearchItem(src: string) {
     const { customEngineName, customEngineURL, replacementEngine } = settings.store;
 
-    const hasCustomEngine = Boolean(customEngineName && customEngineURL);
+    const hasCustomEngine = Boolean(customEngineName && customEngineURL && URL.canParse(customEngineURL));
     const hasValidReplacementEngine = replacementEngine !== ReplacementEngineValue.OFF && !(replacementEngine === ReplacementEngineValue.CUSTOM && !hasCustomEngine);
 
     const Engines = { ...DefaultEngines };
