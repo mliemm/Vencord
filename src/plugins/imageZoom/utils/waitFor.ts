@@ -17,6 +17,11 @@
 */
 
 export function waitFor(condition: () => boolean, cb: () => void) {
-    if (condition()) cb();
-    else requestAnimationFrame(() => waitFor(condition, cb));
+    let id = 0;
+    const check = () => {
+        if (condition()) cb();
+        else id = requestAnimationFrame(check);
+    };
+    check();
+    return () => cancelAnimationFrame(id);
 }
