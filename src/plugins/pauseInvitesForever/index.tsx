@@ -20,7 +20,7 @@ import ErrorBoundary from "@components/ErrorBoundary";
 import { Devs } from "@utils/constants";
 import { getIntlMessage, hasGuildFeature } from "@utils/discord";
 import definePlugin from "@utils/types";
-import { Constants, GuildStore, PermissionStore, RestAPI } from "@webpack/common";
+import { Constants, GuildStore, PermissionStore, RestAPI, showToast } from "@webpack/common";
 
 function showDisableInvites(guildId: string) {
     const guild = GuildStore.getGuild(guildId);
@@ -28,14 +28,14 @@ function showDisableInvites(guildId: string) {
 
     return (
         !hasGuildFeature(guild, "INVITES_DISABLED") &&
-        PermissionStore.getGuildPermissionProps(guild).canManageRoles
+        PermissionStore.getGuildPermissionProps(guild).canManageGuild
     );
 }
 
 function disableInvites(guildId: string) {
     const guild = GuildStore.getGuild(guildId);
     const features = [...guild.features, "INVITES_DISABLED"];
-    RestAPI.patch({
+    return RestAPI.patch({
         url: Constants.Endpoints.GUILD(guildId),
         body: { features },
     });
@@ -70,8 +70,10 @@ export default definePlugin({
             <div>
                 {getIntlMessage("GUILD_INVITE_DISABLE_ACTION_SHEET_DESCRIPTION")}
                 {showDisableInvites(guildId) && <a role="button" onClick={() => {
-                    setChecked(true);
-                    disableInvites(guildId);
+                    disableInvites(guildId).then(
+                        () => setChecked(true),
+                        () => showToast({ text: "Failed to pause invites", variant: "critical" })
+                    );
                 }}> Pause Indefinitely.</a>}
             </div>
         );
