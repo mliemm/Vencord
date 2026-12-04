@@ -1,0 +1,3 @@
+[submodule "src/userplugins"]
+	path = src/userplugins
+	url = https://github.com/mliemm/vencord-userplugins.git
