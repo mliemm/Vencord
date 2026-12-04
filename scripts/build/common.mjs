@@ -175,6 +175,8 @@ export const globPlugins = kind => ({
                     const fileName = file.name;
                     if (fileName.startsWith("_") || fileName.startsWith(".")) continue;
                     if (fileName === "index.ts") continue;
+                    // userplugins are folders; a README or LICENSE next to them is not a plugin
+                    if (userPlugin && !file.isDirectory()) continue;
 
                     const target = getPluginTarget(fileName);
 
